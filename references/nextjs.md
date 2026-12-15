@@ -8,24 +8,22 @@ Detected by `next` in `package.json`.
 okconsent init --site <id> --json
 ```
 
-- **App router** (`app/layout.*` or `src/app/layout.*`): adds a plain
-  `<script src="…/s/<id>.js" />` as the first child of `<head>` in the root
-  layout (creates `<head>` after `<html>` if there is none).
+Links the site, writes `.okconsent.json` (commit it; no secrets) and prints
+the line to add. Put it in yourself, as a plain
+`<script src="…/s/<id>.js?src=cli" />`:
+
+- **App router** (`app/layout.*` or `src/app/layout.*`): the first child of
+  `<head>` in the root layout (add `<head>` after `<html>` if there is none).
 - **Pages router**: the same in `pages/_document.*` (`src/pages`), using
-  `<Head>` from `next/document`; creates the file if missing.
+  `<Head>` from `next/document`; create the file if missing.
 - **Both routers** (an app router layout and real routes under `pages/`, not
-  only API routes): `init` edits the layout and `pages/_document.*` (creating
-  it if missing), because each router renders its pages with its own document.
-- Writes `.okconsent.json` (commit it; no secrets). Safe to run again.
+  only API routes): the layout and `pages/_document.*`, because each router
+  renders its pages with its own document.
 
-Show `git diff`. If `init` exits `1` with `cannot_edit`, add the code it
-prints by hand as the first child of `<head>`.
-
-**Without the CLI** (with the MCP server): the script tag goes in by hand,
-as above, with the code of the MCP tool `get_install_snippet`. Trackers that
-the site loads with `next/script` and a `src` or with `@next/third-parties` need
-the `ConsentGate` that `init` writes ([below](#rules-for-nextjs)), and these docs
-publish no other source for it: a Next.js site with such trackers needs the CLI.
+Show `git diff`. With the MCP server instead, the code comes from the tool
+`get_install_snippet`. Trackers that the site loads with `next/script` and a
+`src` or with `@next/third-parties` need a `ConsentGate`, which you write
+([below](#rules-for-nextjs)).
 
 ## Rules for Next.js
 
@@ -60,56 +58,100 @@ publish no other source for it: a Next.js site with such trackers needs the CLI.
   that starts before it does. (The tracker's script itself runs after hydration,
   when our script holds it until consent; the preload is the leak.) What React does not
   render it does not preload: `ConsentGate` is a client component that renders
-  its children only once `window.okconsent.has(service)` is true.
-  `init` does this for you, and `verify` fails an install that skips it
-  (`runtime-installed-first`, `no-activity-before-consent`,
-  `no-activity-after-reject`; a preload to the site's own host stays
-  information).
-  - `init` generates `consent-gate.(js|tsx)` and `use-consent.(js|ts)` next to
-    the root layout (`app/` or `src/app/`, the project's language) and wraps,
-    with the import, `<Script src="https://…">` with a literal address,
-    `<GoogleTagManager>` and `<GoogleAnalytics>` (`@next/third-parties/google`)
-    that belong to services needing consent, in the draft else the published
-    configuration. They appear in `tags.converted` (`element` `Script`,
-    `GoogleTagManager`, `GoogleAnalytics`) and in `files`. It changes nothing
-    twice, and not the Pages Router, which writes no preload. Tags in comments,
-    tests and third-party code are not looked at.
-  - `init` never overwrites a file of the project. A `useConsent` of another
-    banner (one that does not read `window.okconsent`), or a `ConsentGate`
-    that takes no `service` prop or is a default export, is not ours: `init`
-    writes `okconsent-gate` and `use-okconsent` instead (`okconsent-gate-2`, …
-    while those exist) and imports them. A `useConsent` for our script and a
-    `ConsentGate` with a `service` prop, anywhere in the project, are used as
-    they are. Read `files` for the names it took.
-  - `init` wraps `<Script>` with no `strategy`, `afterInteractive` or
-    `lazyOnload`. It lists `beforeInteractive` and `worker`: Next puts those into
-    the HTML the server sends, so a gate that renders them after consent would
-    never run them. Use the default strategy inside the gate, or remove the tag.
-  - What `init` leaves is in `tags.notConverted` (`reason` `component`,
-    `dynamic-url` or `ambiguous`; `detail` has the advice): wrap it by hand, with
-    the service id from `scan`'s `services`, as the examples show. Typical: a
-    `src` built at render time, a `key` prop, an unknown or expression
-    `strategy`, a `gtmScriptUrl` that is an expression, a `<Script>` not imported
-    from `next/script` in its file.
+  its children only once `window.okconsent.has(service)` is true. `verify`
+  fails an install that skips it (`runtime-installed-first`,
+  `no-activity-before-consent`, `no-activity-after-reject`; a preload to the
+  site's own host stays information).
+  - Write `use-consent.js` and `consent-gate.js` (below) next to the root layout
+    (`app/` or `src/app/`; in TypeScript `.ts` and `.tsx`, the gate's props
+    typed `{ service: string; children: ReactNode }`). Then wrap, with the
+    import, every `<Script src="https://…">`, `<GoogleTagManager>` and
+    `<GoogleAnalytics>` (`@next/third-parties/google`) that belongs to a service
+    needing consent, in the draft else the published configuration. Use the
+    service IDs and `requiresConsent` values from the actual draft. If
+    `draft.created` is `false`, the scan left an existing draft unchanged: do
+    not assume its services match the proposal (SKILL.md, step 3, says how to
+    read them). Leave the Pages Router alone: it writes no preload.
+  - Keep the project's own files. A `useConsent` of another banner (one that
+    does not read `window.okconsent`), or a `ConsentGate` that takes no
+    `service` prop or is a default export, is not ours: name ours
+    `okconsent-gate` and `use-okconsent` instead. A `useConsent` for our script
+    and a `ConsentGate` with a `service` prop, anywhere in the project, can be
+    used as they are.
+  - Wrap `<Script>` with no `strategy`, `afterInteractive` or `lazyOnload`, also
+    one whose `src` is built at render time or that has a `key` prop. Do not
+    wrap `beforeInteractive` or `worker`: Next puts those into the HTML the
+    server sends, so a gate that renders them after consent would never run
+    them. Use the default strategy inside the gate, or remove the tag.
   - Server layouts and pages stay server components; they pass the tracker to the
     gate as children. Use the service's id (`google-analytics-4`), not a
     category, and spell it exactly: an unknown id is never allowed, so the
-    tracker never loads. The generated gate adds the id it waits for to
+    tracker never loads. The gate adds the id it waits for to
     `window.__okconsentAwaited` (nothing else reads it), so `verify` fails
     `accepted-services-work` for a gate that never opens and names an id that is
-    neither a service nor a category, with the nearest service id. A gate you
-    write yourself needs the same few lines (copy the generated one).
+    neither a service nor a category, with the nearest service id. Keep those
+    lines in a gate you change. If the service ID can change while the
+    component stays mounted, use `<ConsentGate key={serviceId} service={serviceId}>`
+    so the new service starts blocked.
   - Do not gate iframes and embeds: our script already keeps them request-free
-    (explicit markup, which `init` writes), and a gate would remove the
-    placeholder it shows.
+    (explicit markup), and a gate would remove the placeholder it shows.
   - An inline `<Script id="…">{code}</Script>` whose code creates the element
     makes no request before consent (our script holds the element). Gate it too
     if the code should not run until consent.
   - `strategy="lazyOnload"` renders no preload, so a plain `<Script src>` with it
     is request-free without the gate. Only a fallback: it does not exist for
     `@next/third-parties`, it relies on a detail of Next's implementation, and
-    the tracker starts after the page loaded. `init` wraps it all the same: in a
-    gate it is rendered, and loaded, only after consent.
+    the tracker starts after the page loaded. Wrap it all the same: in a gate it
+    is rendered, and loaded, only after consent.
+
+`use-consent.js`:
+
+```js
+"use client";
+
+import { useEffect, useState } from "react";
+
+/** True once the visitor allowed `name` (a category or a service ID). */
+export function useConsent(name) {
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => {
+    const consent = window.okconsent;
+    if (!consent) return;
+    setAllowed(consent.has(name));
+    return consent.on("change", () => setAllowed(consent.has(name)));
+  }, [name]);
+  return allowed;
+}
+```
+
+`consent-gate.js`:
+
+```js
+"use client";
+
+import { useEffect } from "react";
+import { useConsent } from "./use-consent";
+
+/**
+ * Renders its children only while the visitor allowed `service` (a service ID
+ * or a category). Put every tracker that needs consent inside it: nothing is
+ * rendered before consent, so React writes no preload for it either.
+ */
+export function ConsentGate({ service, children }) {
+  const allowed = useConsent(service);
+  // Notes what this gate waits for in window.__okconsentAwaited, where
+  // `okconsent verify` finds a gate that never opens (a mistyped service
+  // ID). Nothing else reads it.
+  useEffect(() => {
+    const awaited =
+      window.__okconsentAwaited || (window.__okconsentAwaited = []);
+    if (!awaited.includes(service)) awaited.push(service);
+  }, [service]);
+  return allowed ? <>{children}</> : null;
+}
+```
+
+Using it:
 
 ```jsx
 import Script from "next/script";
@@ -147,11 +189,9 @@ import { ConsentGate } from "./consent-gate";
 
 Typical in Next.js: an npm package (`react-cookie-consent`, `vanilla-cookieconsent`,
 `@cookie-script/…`), a `<Script>` in the layout, or a component that renders a
-banner. `init --json` lists these as `consentTools`; the dependency and script
-element edits are automatic via `remove-tools`, the imports and the component
-are `automatic: false` and wait for the approval to remove the same cookie
-banner. After removal run
-the package manager (`npm remove <name>`) to refresh the lockfile.
+banner. After the approval to remove that cookie banner, remove the
+dependency, the script element, the imports and the component by hand, then
+run the package manager (`npm remove <name>`) to refresh the lockfile.
 
 ## Verify
 

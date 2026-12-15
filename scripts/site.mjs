@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Creates the site for a domain, or links the existing one, and prints its ID
-// and the install snippet. Runs the CLI's `init --no-install`: the site is
-// created or linked and `.okconsent.json` is written in the current
-// directory (so later commands find the site), but no page is read or edited.
-// Use it for hosted platforms, and in step 3 of the flow so the scan can run
-// before anything is installed. Run it in the project directory: that is where
-// the project file goes, and where an existing one is found.
+// and the install snippet, the line the agent adds to `<head>` itself. Runs
+// the CLI's `init`: the site is created or linked and `.okconsent.json` is
+// written in the current directory (so later commands find the site); no page
+// is read or changed. `--no-install` keeps a CLI older than 0.2.0 from editing
+// pages. Run it in step 3 of the flow, so the scan runs before anything is
+// installed, and in the project directory: that is where the project file
+// goes, and where an existing one is found.
 //
 //   node scripts/site.mjs --domain example.com [--name "Example"]
 import { join } from "node:path";

@@ -319,9 +319,10 @@ Apps (Pandectes, Consentmo, CookieYes, Cookiebot, Usercentrics, iubenda,
 Termly and others) add a theme app embed or a script tag: Online Store > Themes >
 Customize > App embeds, and Settings > Apps. Removing an app embed or
 uninstalling the app needs the owner's approval, after our script is live. Code
-in `theme.liquid`, `snippets/` or `assets/` is an automatic edit of
-`remove-tools` when it is in your repository. Then remove the leftover
-`type="text/plain"` markers.
+in `theme.liquid`, `snippets/` or `assets/` you remove by hand, after the same
+approval. Keep `type="text/plain"` on scripts that need consent. Replace the
+old banner's attributes with `data-okc-service` and move any `src` to
+`data-okc-src`. Delete scripts the site no longer needs.
 
 The scan and the dashboard name each app they find. Pandectes and Consentmo,
 two Shopify consent apps, are removed like this:

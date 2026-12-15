@@ -72,23 +72,24 @@ WordPress builds through oEmbed (the Embed block, an address on its own line, th
 for them before consent. Any other tag a theme template, a page builder, a
 shortcode or a "header and footer scripts" plugin prints
 (`<script src>`, `<iframe>`, `<img>`, `<link rel="stylesheet">` of a service that
-needs consent) is plain page markup that the browser fetches early. In a theme in
-a repository `init` converts it; otherwise convert it by hand (SKILL.md, "Tags
-`init` cannot reach"). `verify` names each host still requested.
+needs consent) is plain page markup that the browser fetches early. Change it
+to the explicit markup by hand where it is written: in the theme, or in the
+plugin's or builder's settings (SKILL.md, step 5). `verify` names each host
+still requested.
 
 ## Other cookie banners
 
 Other cookie banners on WordPress are plugins: `cookie-law-info` (CookieYes),
 `complianz-gdpr`, `complianz-gdpr-premium`, `borlabs-cookie`, `cookiebot`,
 `consent-manager`, `iubenda-cookie-law-solution`, `uk-cookie-consent`
-(Termly). `init` finds those under `wp-content/plugins` (also
-`public/wp-content/plugins`, `web/app/plugins`) in a repository; on a live site
-`scan` reports them as `consent-tool-installed`.
+(Termly). `scan` reports them as `consent-tool-installed`; in a repository they
+sit under `wp-content/plugins` (also `public/wp-content/plugins`,
+`web/app/plugins`).
 
 Order: our script live and verified on the page first, then removal, **with the
 owner's approval**, no earlier:
 
-1. Repository: `remove-tools` deletes the plugin folder after approval.
+1. Repository: delete the plugin folder after approval.
 2. Live site, no repository: `wp plugin deactivate <slug>` then
    `wp plugin delete <slug>` or Plugins > Installed Plugins, after approval.
 3. A banner added as code instead of a plugin sits in `header.php`, the

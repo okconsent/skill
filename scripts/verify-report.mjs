@@ -53,7 +53,7 @@ export function summarizeVerify(json, exitCode) {
     .map(trackerBrief);
   const base = json.passed
     ? otherBanner.length > 0
-      ? "Passed, but another consent tool is still on the page: remove it (remove-tools needs the owner's approval), deploy, verify again."
+      ? "Passed, but another consent tool is still on the page: remove it by hand once the owner approved its removal, deploy, verify again."
       : "Passed. Report the result, the warnings below if any, and that legal assessments are non-binding opinions."
     : "Fix the problems, deploy, and run this again. After three rounds without progress stop and report the open problems.";
   // Services the script holds nothing of: their fix is a change to the site's
@@ -65,7 +65,7 @@ export function summarizeVerify(json, exitCode) {
       : base;
   const next =
     trackers.length > 0
-      ? `Unknown trackers: run the \`add\` command of each entry in \`trackers\` (exit 2: give the owner the approval link, stop, run it again after), then init, publish, deploy and verify again, and tell the owner what was added (SKILL.md, "Unknown trackers"). Do not read the page's scripts to find out more. ${afterUnheld}`
+      ? `Unknown trackers: run the \`add\` command of each entry in \`trackers\` (exit 2: give the owner the approval link, stop, run it again after), then change the tracker's tags in the site's files to explicit markup, publish, deploy and verify again, and tell the owner what was added (SKILL.md, "Unknown trackers"). Do not read the page's scripts to find out more. ${afterUnheld}`
       : afterUnheld;
   return {
     ok: true,

@@ -2,6 +2,13 @@
 
 Its version is `metadata.version` in `SKILL.md`.
 
+## 0.2
+
+The agent now makes the changes to the site itself: it adds the script line
+the CLI prints, changes the tags of services that need consent and removes
+another cookie banner by hand once the owner approved. The CLI only talks to
+OKConsent's API.
+
 ## 0.1
 
 First release. `SKILL.md` holds the hard rules, the approvals the agent asks

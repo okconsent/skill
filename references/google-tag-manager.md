@@ -18,8 +18,9 @@ except removing the tag of another cookie banner (below). The tags a container
 fires are created by its script (by code, after ours), so the browser requests
 nothing for them before consent. The container's own `<script src=".../gtm.js">`
 tag, when the page has it as a plain tag instead of the inline container code,
-and that code's `<noscript><iframe>` are page markup: `init` converts the first, and
-lists the second as `noscript` (it loads only with JavaScript off).
+and that code's `<noscript><iframe>` are page markup: change the first to the
+explicit markup by hand, and remove the second if visitors without JavaScript
+must not be tracked (it loads only with JavaScript off).
 
 ## Only if the owner insists on GTM
 

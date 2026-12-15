@@ -8,22 +8,22 @@ Detected by `nuxt` in `package.json` and a `nuxt.config.*`.
 okconsent init --site <id> --json
 ```
 
-Adds to `nuxt.config.*`:
+Links the site, writes `.okconsent.json` and prints the line to add. In Nuxt,
+add its address to `nuxt.config.*`:
 
 ```ts
 app: {
   head: {
-    script: [{ src: "https://…/s/<id>.js", tagPriority: "critical" }],
+    script: [{ src: "https://…/s/<id>.js?src=cli", tagPriority: "critical" }],
   },
 },
 ```
 
 `tagPriority: "critical"` makes Nuxt (unhead) put the tag first in `<head>`,
-before its own tags. Writes `.okconsent.json`. Safe to run again.
+before its own tags.
 
-If the config already has an `app` key, `init` exits `1` with `cannot_edit` and
-the code: merge `head.script` into the existing `app.head` yourself and keep
-`tagPriority: "critical"`.
+If the config already has an `app` key, merge `head.script` into the existing
+`app.head` and keep `tagPriority: "critical"`.
 
 ## Rules for Nuxt
 
@@ -42,9 +42,9 @@ the code: merge `head.script` into the existing `app.head` yourself and keep
 ## Other cookie banners
 
 Modules in `nuxt.config.*` (`modules: ["nuxt-cookie-control", …]`), packages in
-`package.json`, plugins in `plugins/`. Dependencies are an automatic edit;
-module entries, plugins and components are `automatic: false`. All need the
-approval to remove the cookie banner first.
+`package.json`, plugins in `plugins/`. Remove the module entries, plugins,
+components and dependencies by hand, after the approval to remove the cookie
+banner.
 
 ## Verify
 

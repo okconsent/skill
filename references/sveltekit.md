@@ -8,9 +8,9 @@ Detected by `@sveltejs/kit` in `package.json` and `src/app.html`.
 okconsent init --site <id> --json
 ```
 
-Inserts `<script src="…/s/<id>.js"></script>` right after `<head>` in
-`src/app.html`, before `%sveltekit.head%` and anything else. Writes
-`.okconsent.json`. Safe to run again.
+Links the site, writes `.okconsent.json` and prints the line to add,
+`<script src="…/s/<id>.js?src=cli"></script>`. Put it right after `<head>` in
+`src/app.html`, before `%sveltekit.head%` and anything else.
 
 ## Rules for SvelteKit
 
@@ -25,10 +25,10 @@ Inserts `<script src="…/s/<id>.js"></script>` right after `<head>` in
 
 ## Other cookie banners
 
-Script elements in `src/app.html` and dependencies in `package.json` are
-automatic. Imports and components under `src/` (a banner component in
-`+layout.svelte`, `CookieConsent.run(...)`) are `automatic: false`: remove them
-by hand after the approval to remove that cookie banner. `npm remove <name>` for the lockfile.
+Script elements in `src/app.html`, dependencies in `package.json`, imports and
+components under `src/` (a banner component in `+layout.svelte`,
+`CookieConsent.run(...)`): remove them by hand after the approval to remove
+that cookie banner. `npm remove <name>` for the lockfile.
 
 ## Verify
 

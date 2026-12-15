@@ -4,7 +4,7 @@ description: Adds consent management (cookie banner, tracker blocking until cons
 license: MIT
 compatibility: Node.js 20+ and network access to the product API. Works in any agent with a shell (OpenCode, Claude Code, Codex, Cursor).
 metadata:
-  version: "0.1"
+  version: "0.2"
 ---
 
 # Consent management
@@ -23,9 +23,11 @@ required.
 ## Hard rules
 
 1. **Never remove an existing consent tool from a site without the owner's
-   approval.** `okconsent remove-tools` exits `2` until the owner
-   approved. Do not delete its script, plugin, package or set-up code by hand
-   either: the approval covers a tool, however it is removed.
+   approval.** With the MCP server connected, ask with `request_approval`
+   (`kind` `remove-tool`) and wait until it is `approved`. With the CLI only,
+   ask the owner in the conversation, name the tool and the files and edits,
+   and wait for an explicit yes before making any change that removes or
+   disables that banner.
 2. **Never publish without approval** unless the owner runs it. `publish` by
    your API key exits `2` with an approval link: hand it to the owner and stop.
    Do not look for another way to approve.
@@ -50,8 +52,8 @@ required.
 |---|---|
 | Create sites and drafts, scan, verify, edit the repository to install the script, propose removing old tools | Every publish; uncertain classifications (they come with the publish); removing an existing consent tool; publishing legal texts |
 
-Ask for the approvals early and together (`publish` and `remove-tools`), then
-wait. After the owner decided, run the **same command** again.
+Ask for the approvals early and together (`publish` and removing an old
+tool), then wait. After the owner decided, run the **same command** again.
 
 ## Flow
 
@@ -77,13 +79,19 @@ site is for Germany: if yes, GTM is not a way to load the script (rule 4).
 
 **3. Create the site and scan.**
 `node scripts/site.mjs --domain <host>` creates or links the site and prints
-`siteId` and the snippet (it runs `init --no-install`: it writes
-`.okconsent.json` in the current directory and edits no page, so run it
-in the project directory; it refuses a project already linked to a site of
+`siteId` and the snippet, the line to add (it runs `init`, which writes
+`.okconsent.json` in the current directory and changes no other file, so run
+it in the project directory; it refuses a project already linked to a site of
 another domain). Then
 `node scripts/scan-report.mjs --site <id> --url https://<host> --create-draft`
 scans the live site as it is today (before our script) and creates a draft from
 the proposal. (`okconsent scan --json` is the same with all evidence.)
+Use the service IDs and `requiresConsent` values from the actual draft. If
+`draft.created` is `false`, the scan left an existing draft unchanged: do not
+assume its services match the proposal. The CLI does not print the draft's
+services (`status --json` has only its number): read them with the MCP tool
+`get_config`, or with `GET …/sites/<id>/draft` of the REST API, the key sent
+from `$OKCONSENT_API_KEY` in the header and never printed.
 
 **4. Review findings.** The report has `services` (proposed, blocked until
 consent), `pending` (uncertain items that need an owner's decision),
@@ -93,19 +101,12 @@ proposal blocks, pending decisions, old consent tools. Do not decide pending
 items yourself. If `next` says nothing or not everything was read, the site is
 not clean: find out why (wrong URL, blocked, login) and scan again.
 
-**5. Install.** Follow the reference. Code-based sites:
-`okconsent init --site <id> --json` edits the project (see `files`) and
-writes `.okconsent.json`. It also turns the tags of the services that
-need consent (from the draft step 3 made) into explicit markup, so the browser
-requests nothing from them before consent (`tags.converted`); run it after the
-draft exists, and again whenever the draft's services change. Show the diff.
-A converted tag loads only once a published runtime knows its service: when
-`tags.deployAfterPublish` is `true` (the services come from the draft), deploy
-the changes only once the publish is live. `init` converts a tag once and
-leaves one that has `data-okc-service`: run it again after services are added,
-but when a service is renamed or removed in the configuration, its converted
-markup keeps the old id and never loads, so change the id by hand.
-Hosted platforms: the reference has the steps for the snippet. Then publish:
+**5. Install.** Follow the reference. On a code-based site, add the
+`snippet` returned by `site.mjs` as the first element of `<head>`, in the files
+the reference names. To print it again, run
+`okconsent init --site <id> --source skill --json`. Then change the tags of the services that need consent
+(below). Show the diff. Hosted platforms: the reference has the steps for the
+snippet. Then publish:
 `okconsent publish --json` (exit `2` is normal: hand the link to the
 owner, stop, repeat afterwards). The script answers only after the first
 publish, and the site has to be deployed for the page to carry it.
@@ -120,16 +121,16 @@ where the platform lets you add your own HTML to the footer that every page
 shares; where you cannot change that, give the owner the line and say where it
 goes. Pass the warning on to the owner word for word.
 
-**Tags `init` cannot reach.** A tag of a service that needs consent that stands
-in the HTML is fetched by the browser before our script can stop it, and that
-sends the visitor's IP address to the third party. `init` lists what it left in
-`tags.notConverted` (`reason` and `detail` say why). It cannot see markup a CMS
-or tag manager writes, templates outside the project, or hosted platforms.
-Convert each by hand, with the service ids from `scan`'s `services`. On Next.js,
-`next/script` and `@next/third-parties` are not converted to markup (React
-preloads their files): `init` renders them through a `ConsentGate` and lists
-those it could not in `tags.notConverted`; wrap them as the Next.js reference
-shows.
+**Tags of services that need consent.** A tag of a service that needs consent
+that stands in the HTML is fetched by the browser before our script can stop
+it, and that sends the visitor's IP address to the third party. Change every
+such tag by hand, in every page, template and component of the project, with
+the service IDs of the draft (step 3). Markup a CMS
+or tag manager writes, and markup on a hosted platform, is changed where it is
+written. On Next.js, `next/script` and `@next/third-parties` are not changed to
+markup (React preloads their files): render them through a `ConsentGate` you
+write, as the Next.js reference shows. The plain HTML reference lists tags that
+need more (`<noscript>`, `srcset`, a tag in a string of code).
 
 ```html
 <script type="text/plain" data-okc-service="<id>" data-okc-src="https://…"></script>
@@ -141,8 +142,8 @@ shows.
 A script's original `type` (`module`) goes in `data-okc-type`; several services
 for one tag go space-separated in `data-okc-service`. The runtime releases the
 scripts of a service in document order and waits for each synchronous one. A
-synchronous script directly followed by an inline script (`reason`
-`dependent-inline`): read the inline script. If it uses what the script defines,
+synchronous script directly followed by an inline script: read the inline
+script. If it uses what the script defines,
 convert both with the same `data-okc-service`, the inline one as
 `<script type="text/plain" data-okc-service="<id>">`; leaving it plain runs it
 before the script it needs. If it is unrelated first-party code, convert only
@@ -153,29 +154,29 @@ Scripts that create the element by code (the Google Tag Manager, Google
 Analytics and Meta Pixel loader snippets) need nothing. Check with `verify`:
 `no-activity-before-consent` and `no-activity-after-reject` fail every request
 of such a service to a third-party host, and the report names the host and the
-tag still to convert.
+tag still to change.
 
-**6. Remove old consent tools.** `init --json` lists `consentTools` with exact
-edits. Two banners must never show, so the old tool goes when ours goes live.
-Code: `okconsent remove-tools --site <id> --json` (exit `2`: approval
-link to the owner; after approval run it again; it applies only the automatic
-edits and lists what is left for you; do those by hand only for approved
-tools). It keeps the site's own code in an inline script or JavaScript file;
-where that code is mixed with the old tool's, it leaves the script or file
-unchanged and the `manual` edits name the `lines` to change: change only those,
-as their `action` says, and keep the rest. It deletes a copy of the old tool's
-own file that the site hosts only when no other file names it; otherwise the
-`manual` edits list each place. Links and buttons wired to the old tool's
-settings the way its documentation says get `data-okc-open` automatically
-(`switch-control`), so a click opens OKConsent's settings instead of
-navigating; one that also goes to another page, submits a form or holds a link
-is `manual`: give it `data-okc-open` only if it should open the settings
-instead. Markdown pages are never edited. Other edits with `attribute` are calls into the old tool
-from the markup (`onclick`, `href="javascript:…"`): change them as their
-`action` says (a link or button that opens the cookie settings gets
-`data-okc-open`). WordPress and Google Tag Manager have no automatic path beyond plugin
-folders in the repository: follow your reference, after the same approval.
-Scripts the old tool held back (`type="text/plain"`) keep that type and get
+A changed tag loads only once a published runtime knows its service: when its
+service comes from the draft, deploy the changes only once the publish is
+live. When a service is renamed or removed in the configuration, its markup
+keeps the old id and never loads, so change the id.
+
+**6. Remove old consent tools.** `scan-report.mjs` lists the other cookie
+banners it found in `consentToolsFound`. The full `scan --json` response
+identifies each finding as `consent-tool-installed:<id>`. Two banners must never show, so the old
+tool goes when ours goes live. Propose its removal to the owner and get the
+approval (hard rule 1). Then edit by hand, for approved tools only, as your
+reference and the
+[removal guide](https://okconsent.com/docs/remove-existing-consent-tool/)
+say: remove its script and link elements, its own code in inline scripts and
+script files, a copy of its files the site hosts once no other file names it,
+and its package or plugin. Keep the site's own code: where it is mixed with the
+old tool's, change only the tool's lines. Links and buttons wired to the old
+tool's settings (`onclick`, `href="javascript:…"`, a documented class) get
+`data-okc-open`, so a click opens OKConsent's settings; one that also goes to
+another page, submits a form or holds a link gets it only if it should open
+the settings instead. WordPress and Google Tag Manager: follow your reference,
+after the same approval. Scripts the old tool held back (`type="text/plain"`) keep that type and get
 OKConsent's markup (`data-okc-service`, the address in `data-okc-src`), or are
 deleted; never give them back their type or address, which would run them
 before consent. Calls into the old tool's API stop working (use
@@ -206,7 +207,8 @@ service accounts for, listed only when the value of a cookie that identifies
 the visitor went to that company. A suspected one (no value seen) is only a
 warning: do not add it, tell the owner. The entry has the evidence: do not read scripts or scan
 again. Run its `add` command (`service add --tracker <id> --json`): a custom
-service blocking its cookie, storage keys and requests. Exit `2`: the owner approves; run it again. Then `init`, publish,
+service blocking its cookie, storage keys and requests. Exit `2`: the owner approves; run it again. Then change a tag
+of the tracker in the project's files to explicit markup (step 5), publish,
 deploy, step 7. Tell the owner (step 9): service ID, what it blocks, `evidence`;
 provider and purpose are placeholders: until the owner names its company and
 purpose, the banner keeps it blocked and does not offer it to visitors, and
@@ -216,7 +218,8 @@ out" about profiles and processing outside the EEA, never "no". Do not set them
 to `yes` or `no` unless the vendor's documentation says so; tell the owner.
 
 **9. Report.** Short and factual: platform; site ID; files changed (or
-snippet placed where); approvals asked, link, decided or still pending;
+snippet placed where); old consent tools removed, and how the owner approved;
+approvals asked, link, decided or still pending;
 verification result with counts, problems and warnings left; trackers added;
 what remains manual or undeployed. Where a scan, verification or status has
 `serviceNotesLine`, pass it on to the owner word for word: it points to notes
@@ -232,7 +235,7 @@ Dependency-free Node 20+, JSON on stdout, nothing but reads except `site.mjs`
 | Script | Does |
 |---|---|
 | `scripts/detect-platform.mjs` | Platform and reference from a directory and/or `--url` |
-| `scripts/site.mjs` | Create or link the site for a domain; prints ID and snippet |
+| `scripts/site.mjs` | Create or link the site for a domain; prints ID and the line to add |
 | `scripts/scan-report.mjs` | CLI `scan`, shortened to services, pending items, findings, notes |
 | `scripts/check-install.mjs` | Script once, first in `<head>`, synchronous in delivered HTML (Next's own scripts may precede it on the app router) |
 | `scripts/verify-report.mjs` | CLI `verify`, shortened to verdict, problems, warnings, next step |
