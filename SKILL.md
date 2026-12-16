@@ -4,7 +4,7 @@ description: Adds consent management (cookie banner, tracker blocking until cons
 license: MIT
 compatibility: Node.js 20+ and network access to the product API. Works in any agent with a shell (OpenCode, Claude Code, Codex, Cursor).
 metadata:
-  version: "0.2"
+  version: "0.2.1"
 ---
 
 # Consent management
@@ -14,7 +14,7 @@ The only things an owner does: sign up (which accepts the data processing
 agreement, AVV), create an API key once, and approve what is listed under
 "Approvals".
 
-`okconsent` below means the CLI: `npx --yes @okconsent/cli`
+`okconsent` below means the CLI: `npx --yes @okconsent/cli@0.2.0`
 (set `OKCONSENT_CLI` to run another command, for example
 `node /path/to/main.js`). The names live in `scripts/product.mjs`. Every command takes `--json`: use it
 and read the JSON, not the text. Exit codes: `0` ok, `1` failed, `2` approval

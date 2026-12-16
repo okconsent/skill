@@ -2,6 +2,10 @@
 
 Its version is `metadata.version` in `SKILL.md`.
 
+## 0.2.1
+
+The skill now runs a fixed version of the command-line tool, `@okconsent/cli@0.2.0`.
+
 ## 0.2
 
 The agent now makes the changes to the site itself: it adds the script line
