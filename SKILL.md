@@ -4,7 +4,7 @@ description: Adds consent management (cookie banner, tracker blocking until cons
 license: MIT
 compatibility: Node.js 20+ and network access to the product API. Works in any agent with a shell (OpenCode, Claude Code, Codex, Cursor).
 metadata:
-  version: "0.2.1"
+  version: "0.2.2"
 ---
 
 # Consent management

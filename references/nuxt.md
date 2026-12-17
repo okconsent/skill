@@ -19,8 +19,11 @@ app: {
 },
 ```
 
-`tagPriority: "critical"` makes Nuxt (unhead) put the tag first in `<head>`,
-before its own tags.
+`tagPriority: "critical"` makes Nuxt (unhead) put the tag before its own
+scripts. Nuxt may still put `<meta>` tags and its import map (a data block that
+runs no code) before it; that is fine, and `check-install.mjs` and `verify`
+accept them. Check the served HTML: no script that runs code stands before
+ours.
 
 If the config already has an `app` key, merge `head.script` into the existing
 `app.head` and keep `tagPriority: "critical"`.
@@ -31,8 +34,9 @@ If the config already has an `app` key, merge `head.script` into the existing
   `defer`, `async` or `body: true`. Config-level `app.head` is rendered by the
   server.
 - A module that injects a script (`@nuxtjs/gtm`, `nuxt-gtag`, a consent module
-  such as `nuxt-cookie-control`) is either to be left in place (a tracker the
-  platform blocks) or another cookie banner (below).
+  such as `nuxt-cookie-control`) is either a tracker, left in place (our script
+  holds back what it loads where the configuration has its service), or
+  another cookie banner (below).
 - `ssr: false` (SPA mode): the head is built in the browser, and the script is
   not in the delivered HTML. `check-install.mjs` will then report it missing.
   Use `nuxt generate`/SSR for the site, or tell the owner that the verification
@@ -48,4 +52,5 @@ banner.
 
 ## Verify
 
-Put the change live, then `check-install.mjs` and `verify-report.mjs`.
+Put the change live, then `check-install.mjs` and
+`verify-report.mjs --site <id> --url https://<host>/`.

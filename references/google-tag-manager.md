@@ -2,7 +2,7 @@
 
 Use this when the site is controlled through a GTM container and nothing else
 can be edited, or when the site already uses GTM. **For German sites: load the
-script directly in `<head>`, not through GTM.** German rulings treat GTM itself as needing consent, and loaded through
+script directly in `<head>`, not through GTM.** A German court has ruled that GTM itself needs consent, and loaded through
 GTM the script is not first, so blocking would rely on Consent Mode and tag
 triggers instead of our script. Use the platform's own reference (Next.js,
 WordPress, Shopify, ...) to put the script in the page. When the container is
@@ -11,12 +11,13 @@ sets the Consent Mode defaults and loads the site's script.
 
 ## Recommended: direct script, GTM stays
 
-The page loads our script first in `<head>`; the GTM container loads as before
-and its tags are held back by the platform's configuration (GTM is a service in
-the catalog that needs consent). Nothing in the container needs to change,
-except removing the tag of another cookie banner (below). The tags a container
-fires are created by its script (by code, after ours), so the browser requests
-nothing for them before consent. The container's own `<script src=".../gtm.js">`
+The page loads our script first in `<head>`. Where the site's configuration has
+Google Tag Manager as a service that needs consent, our script holds the
+container back until the visitor agrees. The tags the container then fires are
+created by its script (by code, after ours), so those whose service is in the
+configuration are held too; a tag whose service is not in it fires with the
+container. Check the container's tags against the configuration's services,
+and remove the tag of another cookie banner (below). The container's own `<script src=".../gtm.js">`
 tag, when the page has it as a plain tag instead of the inline container code,
 and that code's `<noscript><iframe>` are page markup: change the first to the
 explicit markup by hand, and remove the second if visitors without JavaScript
@@ -24,8 +25,8 @@ must not be tracked (it loads only with JavaScript off).
 
 ## Only if the owner insists on GTM
 
-1. Say once: not recommended, not first in the page, GTM is itself consent
-   requiring in German rulings. Get the owner's decision in writing in the
+1. Say once: not recommended, not first in the page, and a German court has
+   ruled that GTM itself needs consent. Get the owner's decision in writing in the
    report.
 2. Download the template's file,
    [okconsent-gtm-template.tpl](https://okconsent.com/downloads/okconsent-gtm-template.tpl).
@@ -45,9 +46,10 @@ must not be tracked (it loads only with JavaScript off).
    Mode v2" under "More settings" > "Behavior"), Google's tags never get the
    visitor's choice, and the site check fails with that one step to switch it
    on again.
-6. Every other tag that sets cookies must have **additional consent checks**
-   (Consent Mode); our script updates Consent Mode, but only for tags that
-   check it.
+6. Google's tags check Consent Mode themselves (built-in consent checks).
+   Every other tag that sets cookies needs **additional consent checks** in its
+   consent settings, so that it waits for the visitor's choice; our script
+   updates Consent Mode, and only tags that check it react.
 7. Preview in GTM, then publish the container version. That is a publish in a
    system the owner controls: the owner publishes or approves you doing it.
 8. `check-install.mjs` will not find the script in the HTML (the template
@@ -67,5 +69,5 @@ defaults conflict.
 
 ## Verify
 
-`verify-report.mjs --url https://<host>/`, run after the container version is
+`verify-report.mjs --site <id> --url https://<host>/`, run after the container version is
 published. If the owner uses GTM Preview mode, it does not apply to the scan.

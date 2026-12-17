@@ -196,7 +196,7 @@ run the package manager (`npm remove <name>`) to refresh the lockfile.
 ## Verify
 
 Put the change live (a preview deployment works if it is public), then `check-install.mjs`
-on the page and `verify-report.mjs`. A page behind a login or an A/B middleware
+on the page and `verify-report.mjs --site <id> --url https://<host>/`. A page behind a login or an A/B middleware
 that rewrites `<head>` needs the public URL. On the app router a passing
 `check-install.mjs` only means the tag is there once and synchronous; the
 `verify` result decides.

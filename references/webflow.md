@@ -1,8 +1,7 @@
 # Webflow
 
 Detected by `data-wf-site` / `data-wf-page` in a Webflow export or the served
-page. **The Webflow app comes later.** Today the code goes into the site's
-custom code, and it works. This is an owner step in the Webflow Designer or
+page. The code goes into the site's custom code, and it works. This is an owner step in the Webflow Designer or
 Project settings: you prepare the code and the exact place, the owner pastes
 it (or runs it, if they gave you access).
 
@@ -50,8 +49,9 @@ individual pages."
   Check the published site, not the Designer canvas.
 - Not through Google Tag Manager. See its reference.
 - Webflow forms, Memberstack/Finsweet-style add-ons and embedded third-party
-  widgets (YouTube, Google Maps, Calendly) are blocked by the platform's
-  configuration, not by Webflow. Review them in the scan.
+  widgets (YouTube, Google Maps, Calendly) are held only where the site's
+  configuration has their service; Webflow does nothing for them. Review them
+  in the scan, which proposes the services it saw.
 
 ## Other cookie banners
 
@@ -59,10 +59,13 @@ Cookie banners in Webflow are Head code or Code Embeds (Cookiebot, Usercentrics,
 iubenda, Termly, CookieYes, Finsweet Cookie Consent), or an app. Look in Site
 settings > Custom code (head and footer), and search pages for Code Embed
 elements. Remove them after our script is live, **with the owner's approval**,
-then publish. Elements with `fs-cc` attributes or `type="text/plain"` markers
-must go too.
+then publish. The `fs-cc` attributes of Finsweet Cookie Consent go too. A
+script the old banner held back (`type="text/plain"`) keeps that type and gets
+OKConsent's markup (`data-okc-service`, its address in `data-okc-src`), or is
+deleted; never give it back its type or address, which would run it before
+consent.
 
 ## Verify
 
 After the owner published: `check-install.mjs https://<host>/ --site <id>`,
-then `verify-report.mjs --url https://<host>/`.
+then `verify-report.mjs --site <id> --url https://<host>/`.

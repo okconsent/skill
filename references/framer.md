@@ -1,7 +1,7 @@
 # Framer
 
 Detected by Framer assets (`framerusercontent.com`) in the served page. There
-is no Framer plugin yet. The code goes into the project's Custom Code. It is
+is no Framer plugin. The code goes into the project's Custom Code. It is
 an owner step in Framer: you prepare the code and the exact place, the owner
 pastes it and publishes.
 
@@ -47,13 +47,15 @@ Framer's documentation:
 - Framer does not list how multiple start-of-head scripts are ordered. Keep
   ours the only one at the start of `<head>`.
 - "Once" or "Run on every page visit": use **Once** (Framer describes it as the
-  option for code that is set up a single time). If the verification finds the
-  banner missing after navigating between pages, tell the owner and try the
-  other option; **the verification scan decides.**
+  option for code that is set up a single time). The verification loads each
+  page fresh and does not follow links within the site: on the published site,
+  go to another page by a link and check that the banner, or its button, is
+  still there. If it is not, tell the owner and try **Run on every page visit**.
 - Check the published site: custom code does not run in the canvas preview.
 - Not through Google Tag Manager. See its reference.
-- Embeds on Framer pages (YouTube, Maps, forms) are blocked by the site
-  configuration, not by Framer. Review them in the scan.
+- Embeds on Framer pages (YouTube, Maps, forms) are held only where the site's
+  configuration has their service; Framer does nothing for them. Review them in
+  the scan, which proposes the services it saw.
 
 ## Other cookie banners
 
@@ -61,9 +63,12 @@ Banners in Framer are Custom Code entries (Cookiebot, Usercentrics, iubenda,
 Termly, CookieYes, Finsweet Cookie Consent) or a component or plugin. Look in
 Project Settings > Custom Code (all four positions) and search the pages for
 code components. Remove them after our script is live, **with the owner's
-approval**, then publish. Leave no `type="text/plain"` markers behind.
+approval**, then publish. A script the old banner held back
+(`type="text/plain"`) keeps that type and gets OKConsent's markup
+(`data-okc-service`, its address in `data-okc-src`), or is deleted; never give
+it back its type or address, which would run it before consent.
 
 ## Verify
 
 After the owner published: `check-install.mjs https://<host>/ --site <id>`,
-then `verify-report.mjs --url https://<host>/`.
+then `verify-report.mjs --site <id> --url https://<host>/`.

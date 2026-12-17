@@ -1,8 +1,9 @@
 # WordPress
 
 Detected by `wp-config.php`, `wp-content/` or a theme `style.css`, or by
-`/wp-content/` in the served page. The WordPress plugin (wordpress.org) comes
-later; **today the script goes in by hand**, and it works.
+`/wp-content/` in the served page. The OKConsent plugin for WordPress is in
+review at WordPress.org. Until it is listed, **the script goes in by hand**, as
+below, and scripts and embeds that need consent need PHP filters (below).
 
 ## Install
 
@@ -24,7 +25,7 @@ Plugins screen by accident.
 /** Plugin Name: OKConsent script */
 add_action('wp_head', function () {
     echo '<script src="https://…/s/<site-id>.js"></script>' . "\n";
-}, 0); // priority 0: before everything else printed in wp_head
+}, PHP_INT_MIN); // the earliest priority: before everything else printed in wp_head
 ```
 
 Without file access: a "header scripts" plugin (WPCode and similar) with the
@@ -61,21 +62,29 @@ WordPress documentation:
 - Do not load the script through Google Tag Manager or a plugin that injects
   scripts from JavaScript.
 - Multisite: one site per domain; add the code per site.
-- Consent plugins that integrate with the WP Consent API come later with the
-  official plugin; do not wire anything to it by hand now.
+- The manual install sends no signal to the WP Consent API; do not wire
+  anything to it by hand.
 
-## Tags the plugin does not reach
+## Scripts and embeds WordPress prints
 
-The plugin rewrites the scripts WordPress enqueues, and the frames of the embeds
-WordPress builds through oEmbed (the Embed block, an address on its own line, the
-`[embed]` shortcode), into the explicit markup, so the browser requests nothing
-for them before consent. Any other tag a theme template, a page builder, a
-shortcode or a "header and footer scripts" plugin prints
-(`<script src>`, `<iframe>`, `<img>`, `<link rel="stylesheet">` of a service that
-needs consent) is plain page markup that the browser fetches early. Change it
-to the explicit markup by hand where it is written: in the theme, or in the
-plugin's or builder's settings (SKILL.md, step 5). `verify` names each host
-still requested.
+The manual install only prints our script. It changes nothing WordPress prints
+on the server, so the browser requests these before consent, as plain page
+markup, when their service needs consent:
+
+- the scripts WordPress enqueues (`wp_enqueue_script`): add a
+  `script_loader_tag` filter that writes their tags in the explicit markup;
+- the frames of the embeds WordPress builds through oEmbed (the Embed block, an
+  address on its own line, the `[embed]` shortcode): add an
+  `embed_oembed_html` filter that writes their `<iframe>` in the explicit
+  markup;
+- any other tag a theme template, a page builder, a shortcode or a "header and
+  footer scripts" plugin prints (`<script src>`, `<iframe>`, `<img>`,
+  `<link rel="stylesheet">`): change it by hand where it is written, in the
+  theme or in the plugin's or builder's settings (SKILL.md, step 5).
+
+The explicit markup is the CLI page's table. The filters are PHP: put them in
+the must-use plugin above, or in a code plugin that runs PHP; a plugin that
+only adds header code cannot do it. `verify` names each host still requested.
 
 ## Other cookie banners
 
@@ -89,18 +98,25 @@ sit under `wp-content/plugins` (also `public/wp-content/plugins`,
 Order: our script live and verified on the page first, then removal, **with the
 owner's approval**, no earlier:
 
-1. Repository: delete the plugin folder after approval.
-2. Live site, no repository: `wp plugin deactivate <slug>` then
-   `wp plugin delete <slug>` or Plugins > Installed Plugins, after approval.
+1. Before you deactivate it, see what it holds back: the scripts its cookie
+   blocker rewrites to `type="text/plain"` in the served page, and its
+   shortcodes on pages (`[cmplz-cookies]`, `[cookie_declaration]`). Once it is
+   gone, those scripts run as written, before consent: write each one in the
+   explicit markup where it is written (the filters and places above), or
+   delete it if the site no longer needs it. Replace the shortcodes; the
+   banner's own cookie declaration or policy page goes with it, so tell the
+   owner first.
+2. Deactivate it on the live site: Plugins > Installed Plugins, or
+   `wp plugin deactivate <slug>`; then delete it there (`wp plugin delete
+   <slug>`). In a repository, also delete its folder and put the change live:
+   deleting the folder in the repository does not deactivate the plugin on the
+   live site.
 3. A banner added as code instead of a plugin sits in `header.php`, the
    theme options, or a "header and footer scripts" plugin.
-4. Remove their shortcodes from pages (`[cmplz-cookies]`, `[cookie_declaration]`),
-   switch off the cookie-blocker feature of the plugin (it rewrites scripts to
-   `type="text/plain"`), empty all caches. A cookie banner's own cookie
-   declaration or policy page disappears with it: tell the owner before removal.
+4. Empty all caches, then verify again.
 
 ## Verify
 
 The change is live as soon as the file or the code is saved. `check-install.mjs`,
-then `verify-report.mjs --url https://<host>/`, from outside any login or
+then `verify-report.mjs --site <id> --url https://<host>/`, from outside any login or
 maintenance page.

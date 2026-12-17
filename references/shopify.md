@@ -2,8 +2,7 @@
 
 Detected by `layout/theme.liquid` and `config/settings_schema.json` (a theme
 repository or Shopify CLI checkout), or by `cdn.shopify.com` in the served
-page. **The Shopify app (a theme app embed) comes later.** Today the code goes
-into the theme, and it works for the storefront.
+page. The code goes into the theme, and it works for the storefront.
 
 ## Required: consent in every region
 
@@ -229,8 +228,8 @@ the note `shopify-custom-pixels` with the step above.
     - every purpose Shopify has a "yes" for, when we hold no valid choice: a
       returning visitor who chose in Shopify's own banner or in a previous
       consent app and has no OKConsent choice yet (the most common case,
-      right after installing), a new configuration the owner published, an
-      expired choice, or a withdrawal that did not reach Shopify before the
+      right after installing), a published change to what visitors are asked
+      to consent to, an expired choice, or a withdrawal that did not reach Shopify before the
       page reloaded;
     - every purpose Shopify processes without an answer and the visitor has
       not allowed in our banner, with or without a stored choice: on a store
@@ -276,7 +275,8 @@ the note `shopify-custom-pixels` with the step above.
   sets them.
 - What our script cannot hold: what Shopify's own code sends on a page before
   the API has loaded there. Example: the visitor accepted, then the owner
-  published a new configuration; our banner asks again, but on that first page
+  published a change to what visitors are asked to consent to; our banner asks
+  again, but on that first page
   view Shopify still has the earlier choice until our script has told it
   otherwise. The verification scan shows what runs before consent; report
   what it found, and do not claim more than the scan shows.
@@ -303,9 +303,9 @@ the note `shopify-custom-pixels` with the step above.
   choice.
 - **hCaptcha on the store's forms:** Shopify's own form code loads hCaptcha,
   a spam protection by Intuition Machines, Inc., when a visitor uses a
-  contact, newsletter, comment or (legacy) customer account form. Every
-  Shopify store's configuration includes hCaptcha, so our script holds it
-  until consent and asks for it right after the form,
+  contact, newsletter, comment or (legacy) customer account form. The scan
+  proposes hCaptcha for every Shopify store; with it in the configuration, our
+  script holds it until consent and asks for it right after the form,
   „Spamschutz von hCaptcha für dieses Formular“; once the visitor loads it
   there, the form can be sent. A visitor who does not consent cannot send the
   form, and can still reach the owner by the email address in the legal
@@ -374,5 +374,5 @@ the owner, or open it with the owner's approval; the plan is the owner's to
 choose.
 
 Check the preview of the unpublished theme with `check-install.mjs
-"https://<host>/?preview_theme_id=<id>"` (the owner may need to share the
-preview link), then publish, then `verify-report.mjs --url https://<host>/`.
+"https://<host>/?preview_theme_id=<theme-id>" --site <id>` (the owner may need to share the
+preview link), then publish, then `verify-report.mjs --site <id> --url https://<host>/`.

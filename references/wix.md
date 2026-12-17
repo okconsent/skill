@@ -2,8 +2,7 @@
 
 Detected by Wix static assets (`static.parastorage.com`, `wixstatic.com`) in
 the served page, or `wix.config.json` / `@wix/*` in a Velo or Wix CLI project.
-**The Wix App Market app comes later.** Today the code goes into Wix's
-custom code, and it works. It is an owner step in the Wix dashboard: you
+The code goes into Wix's custom code, and it works. It is an owner step in the Wix dashboard: you
 prepare the code and the exact settings, the owner pastes it.
 
 ## Install
@@ -103,8 +102,8 @@ view** below).
   reached Wix (then the refused ones). No valid choice means: a returning
   visitor who chose in Wix's own banner (Usercentrics for Wix) or in a
   previous consent app and has no OKConsent choice yet (the most common
-  case, right after installing), a new configuration the owner published,
-  an expired choice, or a withdrawal that did not reach Wix before the page
+  case, right after installing), a published change to what visitors are
+  asked to consent to, an expired choice, or a withdrawal that did not reach Wix before the page
   reloaded. A stale "yes" would let Wix track while the visitor's current
   choice says no. It never turns a category Wix refuses back on without a
   decision in our banner. Tell the owner to expect this after installing:
@@ -145,8 +144,9 @@ view** below).
   reports sent from the page are held until consent. Tell the owner.
 - **Wix Forms and reCAPTCHA:** When a visitor sends a form made with Wix
   Forms, Wix loads Google reCAPTCHA Enterprise (`www.google.com/recaptcha/…`)
-  for the form. Every Wix site's configuration includes Google reCAPTCHA, so
-  our script holds it until consent and asks for it right after the form,
+  for the form. The scan proposes Google reCAPTCHA for every Wix site; with it
+  in the configuration, our script holds it until consent and asks for it
+  right after the form,
   „Spamschutz von Google reCAPTCHA für dieses Formular“. Once the visitor
   loads it there, the form is sent. A visitor who does not consent cannot
   send the form, and can still reach the owner by the email address in the
@@ -162,4 +162,4 @@ owner's approval**.
 ## Verify
 
 After the owner applied the code: `check-install.mjs https://<host>/ --site
-<id>`, then `verify-report.mjs --url https://<host>/`.
+<id>`, then `verify-report.mjs --site <id> --url https://<host>/`.

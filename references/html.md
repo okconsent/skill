@@ -113,6 +113,6 @@ and you make each change by hand:
 ## Verify
 
 Put the change live, then `check-install.mjs https://<host>/ --site <id>` on the home page
-and one inner page, then `verify-report.mjs`. Scans reach only public
+and one inner page, then `verify-report.mjs --site <id> --url https://<host>/`. Scans reach only public
 addresses: to try it first, put the change on a staging or preview address that
 is reachable from the internet.

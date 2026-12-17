@@ -16,6 +16,128 @@ import { isMain, parseArgs, print } from "./product.mjs";
 // Elements that may precede the script in <head>: they load nothing.
 const HARMLESS = new Set(["meta", "title", "base"]);
 
+// The JavaScript MIME types, compared whole and in any case (the HTML
+// standard's list). A script of one of them, of no or an empty type, or a
+// module runs as code. Any other type is a data block that runs nothing
+// (Nuxt's import map, JSON, a template), so it may precede the script too.
+// Same rule as `runsCode` in `@okconsent/schema/install-order`, which this
+// file cannot import; a test keeps this list equal to its `JAVASCRIPT_TYPES`.
+export const JAVASCRIPT_TYPES = new Set([
+  "application/ecmascript",
+  "application/javascript",
+  "application/x-ecmascript",
+  "application/x-javascript",
+  "text/ecmascript",
+  "text/javascript",
+  "text/javascript1.0",
+  "text/javascript1.1",
+  "text/javascript1.2",
+  "text/javascript1.3",
+  "text/javascript1.4",
+  "text/javascript1.5",
+  "text/jscript",
+  "text/livescript",
+  "text/x-ecmascript",
+  "text/x-javascript",
+]);
+
+/**
+ * Whether the browser runs a script of this type as code: only an absent or
+ * exactly empty type is classic as it is; any other is trimmed and must match,
+ * so a blank one (" ") runs nothing.
+ */
+function runsCode(type) {
+  if (type === undefined || type === null || type === "") return true;
+  const name = type.trim().toLowerCase();
+  return name === "module" || JAVASCRIPT_TYPES.has(name);
+}
+
+/** Whether an element in <head> may stand before the script. */
+function harmless(tag) {
+  if (HARMLESS.has(tag.name)) return true;
+  if (tag.name !== "script") return false;
+  const type = attribute(tag.attributes, "type");
+  // A reference left undecoded may still read as a JavaScript type: code.
+  return !UNDECODED.test(type ?? "") && !runsCode(type);
+}
+
+// Named character references to ASCII punctuation, from the HTML standard's
+// table: the only named ones that can change a script's type or a file's
+// address. Letters and digits have numeric references only.
+const NAMED = {
+  Tab: "\t",
+  NewLine: "\n",
+  excl: "!",
+  quot: '"',
+  QUOT: '"',
+  num: "#",
+  dollar: "$",
+  percnt: "%",
+  amp: "&",
+  AMP: "&",
+  apos: "'",
+  lpar: "(",
+  rpar: ")",
+  ast: "*",
+  midast: "*",
+  plus: "+",
+  comma: ",",
+  period: ".",
+  sol: "/",
+  colon: ":",
+  semi: ";",
+  lt: "<",
+  LT: "<",
+  equals: "=",
+  gt: ">",
+  GT: ">",
+  quest: "?",
+  commat: "@",
+  lsqb: "[",
+  lbrack: "[",
+  bsol: "\\",
+  rsqb: "]",
+  rbrack: "]",
+  Hat: "^",
+  lowbar: "_",
+  UnderBar: "_",
+  grave: "`",
+  DiacriticalGrave: "`",
+  lcub: "{",
+  lbrace: "{",
+  verbar: "|",
+  vert: "|",
+  VerticalLine: "|",
+  rcub: "}",
+  rbrace: "}",
+};
+
+// What may still be a character reference after `decode`: one it does not
+// know. In an address it changes nothing that matters here (no `/` or `.`).
+const UNDECODED = /&[#A-Za-z0-9]/;
+
+/**
+ * An attribute's value as the browser reads it: numeric character references
+ * (decimal and hex, the semicolon optional) and the named ones in `NAMED`
+ * decoded. Any other reference is left as written.
+ */
+function decode(value) {
+  return value.replace(
+    /&(?:#[xX]([0-9a-fA-F]+)|#([0-9]+)|([A-Za-z][A-Za-z0-9]*));?/g,
+    (whole, hex, decimal, name) => {
+      if (name !== undefined) {
+        return whole.endsWith(";") && Object.hasOwn(NAMED, name)
+          ? NAMED[name]
+          : whole;
+      }
+      const code = Number.parseInt(hex ?? decimal, hex ? 16 : 10);
+      return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
+        ? String.fromCodePoint(code)
+        : "�";
+    },
+  );
+}
+
 /** Opening tags of `<head>` in order, with comments removed. */
 export function headTags(html) {
   const stripped = html.replace(/<!--[\s\S]*?-->/g, "");
@@ -43,13 +165,23 @@ export function headTags(html) {
   return tags;
 }
 
-/** The value of attribute `name` in the text between a tag's name and its `>`. */
+// One attribute after another: a quoted value is read whole, so nothing in it
+// counts as another attribute (as `attributesOf` in the scanner's page tags).
+const ATTRIBUTE =
+  /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+
+/**
+ * The value of attribute `name` (lower case) in the text between a tag's name
+ * and its `>`, with its character references decoded (`decode`): the first
+ * attribute of that name counts, as in the browser; one without a value is "".
+ */
 function attribute(attributes, name) {
-  const m = new RegExp(
-    `(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`,
-    "i",
-  ).exec(attributes);
-  return m ? (m[1] ?? m[2] ?? m[3]) : undefined;
+  for (const [, key, ...values] of attributes.matchAll(ATTRIBUTE)) {
+    if (key.toLowerCase() === name) {
+      return decode(values.find((value) => value !== undefined) ?? "");
+    }
+  }
+  return undefined;
 }
 
 // Next's build output: `/_next/static/`, behind the site's `basePath` if it has
@@ -159,13 +291,21 @@ export function checkInstall(html, siteId, { origin } = {}) {
     if (own.length > 1)
       problems.push(`The script appears ${own.length} times.`);
     const { tag, index } = own[0];
-    if (/\s(?:async|defer)(?=[\s=>/]|$)/i.test(tag.attributes))
+    if (
+      attribute(tag.attributes, "async") !== undefined ||
+      attribute(tag.attributes, "defer") !== undefined
+    )
       problems.push("The script has async or defer; it must be synchronous.");
-    if (/\stype\s*=\s*["']?module/i.test(tag.attributes))
+    // Only a classic script: no or an exactly empty type, or a JavaScript type.
+    const type = attribute(tag.attributes, "type");
+    const kind = type?.trim().toLowerCase();
+    if (kind === "module")
       problems.push('The script is type="module", which is deferred.');
-    const ahead = tags
-      .slice(0, index)
-      .filter((other) => !HARMLESS.has(other.name));
+    else if (type && !JAVASCRIPT_TYPES.has(kind))
+      problems.push(
+        `The script has type="${type}", which the browser does not run.`,
+      );
+    const ahead = tags.slice(0, index).filter((other) => !harmless(other));
     const before = appRouter
       ? ahead.filter((other) => !isNextOwn(other, origin))
       : ahead;

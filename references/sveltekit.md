@@ -20,8 +20,10 @@ Links the site, writes `.okconsent.json` and prints the line to add,
 - No `async`, `defer`, `type="module"`.
 - Prerendered and SSR output both pick up `app.html`; with `ssr = false` the
   shell is still `app.html`, so the script is in the delivered HTML either way.
-- Analytics set up in `app.html` or `+layout.svelte` (Umami, PostHog, GA) stay;
-  the platform blocks them until consent if the configuration says so.
+- Analytics set up in `app.html` or `+layout.svelte` (Umami, PostHog, GA) stay:
+  our script holds back their scripts until consent where the configuration
+  has a service whose rule matches their address. An inline script without
+  `src` needs the explicit markup.
 
 ## Other cookie banners
 
@@ -32,6 +34,7 @@ that cookie banner. `npm remove <name>` for the lockfile.
 
 ## Verify
 
-Build, put the change live, then `check-install.mjs` and `verify-report.mjs`. Scans
+Build, put the change live, then `check-install.mjs` and
+`verify-report.mjs --site <id> --url https://<host>/`. Scans
 reach only public addresses, so `npm run preview` on your machine cannot be
 checked: use a staging or preview deployment that is reachable from the internet.

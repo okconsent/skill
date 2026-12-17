@@ -29,7 +29,10 @@ stays exactly where it is, synchronous. A layout added later needs it too.
   appears once.
 - Output `static` or `server`: rebuild and put the change live. `astro preview` serves the
   build for a local check.
-- Islands (React, Vue, Svelte components) that load trackers stay as they are.
+- Islands (React, Vue, Svelte components) that load trackers stay as they are:
+  our script holds back a script they add after it where the configuration has
+  a service whose rule matches its address. An inline script without `src`
+  needs the explicit markup.
 
 ## Other cookie banners
 
@@ -40,5 +43,7 @@ banner.
 
 ## Verify
 
-Build and put the change live (or `astro preview`), then `check-install.mjs` and
-`verify-report.mjs`.
+Build and put the change live, then `check-install.mjs` and
+`verify-report.mjs --site <id> --url https://<host>/`. `astro preview` on your machine is enough for
+`check-install.mjs` only: scans reach only public addresses, so verify a
+staging or live address that is reachable from the internet.

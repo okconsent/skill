@@ -91,5 +91,5 @@ script is live. Do not leave two banners on.
 ## Verify
 
 After the owner saved: `check-install.mjs https://<host>/ --site <id>`, then
-`verify-report.mjs --url https://<host>/`. A password-protected site cannot be
+`verify-report.mjs --site <id> --url https://<host>/`. A password-protected site cannot be
 reached by verification: say so.

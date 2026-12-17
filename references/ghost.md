@@ -2,7 +2,7 @@
 
 Detected by `<meta name="generator" content="Ghost …">` in the served page, or
 by a Ghost theme (`package.json` with an `engines.ghost` entry, `default.hbs`).
-There is no Ghost integration yet. The code goes into Ghost's Code
+There is no Ghost integration. The code goes into Ghost's Code
 Injection. It is an owner step in Ghost Admin: you prepare the code and the
 exact place, the owner pastes it.
 
@@ -52,8 +52,9 @@ either way.
 - Ghost's plan or hosting requirements for Code Injection are not stated on
   those pages; do not claim any.
 - Not through Google Tag Manager. See its reference.
-- Members, newsletter embeds and third-party widgets (YouTube, Maps) are
-  blocked by the site configuration, not by Ghost. Review them in the scan.
+- Members, newsletter embeds and third-party widgets (YouTube, Maps) are held
+  only where the site's configuration has their service; Ghost does nothing for
+  them. Review them in the scan, which proposes the services it saw.
 
 ## Other cookie banners
 
@@ -65,5 +66,5 @@ Remove them after our script is live, **with the owner's approval**.
 ## Verify
 
 After the owner saved: `check-install.mjs https://<host>/ --site <id>`, then
-`verify-report.mjs --url https://<host>/`. A local Ghost
+`verify-report.mjs --site <id> --url https://<host>/`. A local Ghost
 (`http://localhost:2368`) cannot be checked: scans reach only public addresses.
