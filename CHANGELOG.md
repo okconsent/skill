@@ -2,6 +2,19 @@
 
 Its version is `metadata.version` in `SKILL.md`.
 
+## 0.2.3
+
+- In a setup the agent runs (the site created with its key, or handed to it
+  in the dashboard), `publish` asks for no approval: it goes live, or answers
+  `owner_decisions_pending` with the owner's links. The agent sends those
+  once: where only details wait, it says that saving them completes the
+  owner's part; where decisions wait, it adds a line on the „Banner
+  bereitstellen“ button. The skill runs `@okconsent/cli@0.3.0`, whose
+  `publish` waits for the owner by itself, up to 90 seconds per run; the agent
+  runs the command in `error.details.next` again until the banner is live. The
+  report names the held services as they went live, read from `…/waiting`.
+- `scripts/site.mjs` no longer takes `--name`: a new site is named by its first domain.
+
 ## 0.2.2
 
 - `check-install.mjs` no longer lists a script element that runs no code as

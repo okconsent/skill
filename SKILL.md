@@ -4,7 +4,7 @@ description: Adds consent management (cookie banner, tracker blocking until cons
 license: MIT
 compatibility: Node.js 20+ and network access to the product API. Works in any agent with a shell (OpenCode, Claude Code, Codex, Cursor).
 metadata:
-  version: "0.2.2"
+  version: "0.2.3"
 ---
 
 # Consent management
@@ -14,7 +14,7 @@ The only things an owner does: sign up (which accepts the data processing
 agreement, AVV), create an API key once, and approve what is listed under
 "Approvals".
 
-`okconsent` below means the CLI: `npx --yes @okconsent/cli@0.2.0`
+`okconsent` below means the CLI: `npx --yes @okconsent/cli@0.3.0`
 (set `OKCONSENT_CLI` to run another command, for example
 `node /path/to/main.js`). The names live in `scripts/product.mjs`. Every command takes `--json`: use it
 and read the JSON, not the text. Exit codes: `0` ok, `1` failed, `2` approval
@@ -28,9 +28,13 @@ required.
    ask the owner in the conversation, name the tool and the files and edits,
    and wait for an explicit yes before making any change that removes or
    disables that banner.
-2. **Never publish without approval** unless the owner runs it. `publish` by
-   your API key exits `2` with an approval link: hand it to the owner and stop.
-   Do not look for another way to approve.
+2. **Publish only the way the setup allows.** In a setup you run (the site was
+   created with your API key, or the owner handed its setup to you in the
+   dashboard), `publish` asks for no approval: it goes live, or it waits for
+   the owner's decisions; send the owner its links once and run the command it
+   names again until it is live (step 5). In any other setup, `publish` by your API key exits `2` with an
+   approval link: hand it to the owner, wait until they decided, then repeat
+   the same command. Do not look for another way to approve.
 3. **Report the verification result as it is.** Failed, warned, or not run, say
    so. Never call an install "done" or "compliant" without a passed `verify`.
 4. **The script is the first element in `<head>`, synchronous**: no `async`,
@@ -50,10 +54,11 @@ required.
 
 | You do on your own | Owner approves |
 |---|---|
-| Create sites and drafts, scan, verify, edit the repository to install the script, propose removing old tools | Every publish; uncertain classifications (they come with the publish); removing an existing consent tool; publishing legal texts |
+| Create sites and drafts, scan, verify, edit the repository to install the script, propose removing old tools | Every publish outside a setup you run (in a setup you run, none: it goes live, or the owner decides and publishes once); uncertain classifications (they come with the publish); removing an existing consent tool; publishing legal texts |
 
 Ask for the approvals early and together (`publish` and removing an old
 tool), then wait. After the owner decided, run the **same command** again.
+Removing an old tool always needs its own approval, also in a setup you run.
 
 ## Flow
 
@@ -106,10 +111,44 @@ not clean: find out why (wrong URL, blocked, login) and scan again.
 the reference names. To print it again, run
 `okconsent init --site <id> --source skill --json`. Then change the tags of the services that need consent
 (below). Show the diff. Hosted platforms: the reference has the steps for the
-snippet. Then publish:
-`okconsent publish --json` (exit `2` is normal: hand the link to the
-owner, stop, repeat afterwards). The script answers only after the first
-publish, and the site has to be deployed for the page to carry it.
+snippet. Then publish with `okconsent publish --json`. The script answers
+only after the first publish, and the site has to be deployed for the page to
+carry it.
+
+- **A setup you run** (the site was created with your API key, or the owner
+  handed its setup to you in the dashboard): `publish` asks for no approval.
+  With nothing for the owner to decide it goes live. Otherwise it waits for the
+  owner, for up to 90 seconds per run: it writes their links to stderr at once
+  and ends with exit `0` once the banner is live; if the owner is not done by
+  then, it exits `1` with `error.code` `owner_decisions_pending`, the links in
+  `error.details`, and the command to run next in `error.details.next`. Decide
+  which case it is before you write to the owner, then send one message, once,
+  in the sentences' language (`error.details.language`); if you see the links
+  on stderr while `publish` still runs, send it then:
+  - *Only details wait* (`error.details.details`, no `items` or `approvals`):
+    send its `url` with its `sentence`, and tell the owner to fill in the
+    missing details there and save: saving completes their part, and you
+    carry on by yourself („Wenn Sie die fehlenden Angaben gespeichert haben,
+    ist Ihr Teil erledigt; ich mache dann automatisch weiter.“ or "Once you
+    have saved the missing details, your part is done; I then carry on by
+    myself."). Then run `error.details.next`: it publishes once they have
+    saved.
+  - *Decisions wait* (`items` or `approvals`): send each `url` with its
+    `sentence`, and end with one line with `error.details.overviewUrl`:
+    „Wenn Sie alles beantwortet haben, wählen Sie auf der Übersicht „Banner
+    bereitstellen“. Ich mache dann automatisch weiter; falls ich nicht mehr
+    warte, sagen Sie mir Bescheid.“ or "Once you have answered everything,
+    choose “Make the banner available” on the overview. I then carry on by
+    myself; if I am no longer waiting, let me know." Then run
+    `error.details.next`: it waits until the owner has published and ends
+    with exit `0` once it is live.
+
+  Whenever it ends with `owner_decisions_pending` again, run
+  `error.details.next` again right away: do not write to the owner again and
+  do not wait for their reply. After about 30 minutes in all, tell the owner
+  you carry on when they say so.
+- **Any other setup**: exit `2` is normal: hand the link to the owner, stop,
+  and repeat the same command once they decided.
 
 **The footer link.** Where `init`, `status` or `publish` has
 `footerLinkWarning`, the owner chose a banner without its floating button:
@@ -219,7 +258,13 @@ to `yes` or `no` unless the vendor's documentation says so; tell the owner.
 
 **9. Report.** Short and factual: platform; site ID; files changed (or
 snippet placed where); old consent tools removed, and how the owner approved;
-approvals asked, link, decided or still pending;
+approvals asked, link, decided or still pending; what the banner holds back
+until consent as it went live, each service by name with its link on the
+Banner page: once the publication is live, read `held` of the REST API's
+`GET https://api.okconsent.com/v1/organizations/<organizationId>/sites/<siteId>/waiting`
+(`organizationId` and `siteId` from `.okconsent.json`, the key sent from
+`$OKCONSENT_API_KEY` in the header and never printed; MCP: `ownerWaits.held`
+of `get_findings`), which includes the owner's decisions;
 verification result with counts, problems and warnings left; trackers added;
 what remains manual or undeployed. Where a scan, verification or status has
 `serviceNotesLine`, pass it on to the owner word for word: it points to notes

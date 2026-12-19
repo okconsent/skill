@@ -8,7 +8,7 @@
 // installed, and in the project directory: that is where the project file
 // goes, and where an existing one is found.
 //
-//   node scripts/site.mjs --domain example.com [--name "Example"]
+//   node scripts/site.mjs --domain example.com
 import { join } from "node:path";
 import {
   INSTALL_SOURCE,
@@ -20,7 +20,7 @@ import {
   withInstallSource,
 } from "./product.mjs";
 
-export function createSite({ domain, name }) {
+export function createSite({ domain }) {
   const args = [
     "init",
     "--no-install",
@@ -29,7 +29,6 @@ export function createSite({ domain, name }) {
     "--source",
     INSTALL_SOURCE,
   ];
-  if (name) args.push("--name", name);
   const { exitCode, json } = runCli(args);
   if (!json.ok) return { exitCode, result: { ...json, command: "site" } };
   // `init` already refuses a site that lacks the domain; an older CLI, or a

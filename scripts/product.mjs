@@ -9,7 +9,7 @@ export const PRODUCT = "okconsent";
 
 /** How to start the CLI. Override with OKCONSENT_CLI (split on spaces). */
 export const CLI_COMMAND =
-  process.env.OKCONSENT_CLI ?? "npx --yes @okconsent/cli@0.2.0";
+  process.env.OKCONSENT_CLI ?? "npx --yes @okconsent/cli@0.3.0";
 
 export const PROJECT_FILE = `.${PRODUCT}.json`;
 
